@@ -1,0 +1,79 @@
+name: Build APK
+
+on:
+  push:
+    paths: ['Forge3D-Studio-Complete.zip']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak ZIP
+        run: |
+          set -e
+          test -f Forge3D-Studio-Complete.zip || { echo "ZIP tidak ada di root repo"; exit 1; }
+          rm -rf "$RUNNER_TEMP/proj" && mkdir -p "$RUNNER_TEMP/proj"
+          unzip -q -o Forge3D-Studio-Complete.zip -d "$RUNNER_TEMP/proj"
+          G=$(find "$RUNNER_TEMP/proj" -maxdepth 3 -name gradlew | head -1)
+          test -n "$G" || { echo "gradlew tidak ditemukan di dalam ZIP"; exit 1; }
+          echo "ROOT=$(dirname "$G")" >> "$GITHUB_ENV"
+          test -d "$(dirname "$G")/mcp-server" || echo "PERINGATAN: folder mcp-server tidak ada di ZIP"
+
+      # Dijalankan sebelum build APK supaya folder mcp-server di repo (yang dibaca Railway)
+      # tetap ter-update walaupun build Android gagal.
+      - name: Simpan source ke repo (agar Railway ter-update)
+        continue-on-error: true
+        run: |
+          rm -rf app core mcp-server docs gradle
+          tar -C "$ROOT" --exclude='.github' --exclude='build' --exclude='.gradle' --exclude='node_modules' --exclude='dist' -cf - . | tar -xf -
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A -- . ':!Forge3D-Studio-Complete.zip'
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan source untuk di-commit"
+          else
+            git commit -m "Extract Forge3D Studio source" && git push
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          build-root-directory: ${{ env.ROOT }}
+
+      - name: Tes dan build APK
+        working-directory: ${{ env.ROOT }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forge3D-Studio-debug-apk
+          path: ${{ env.ROOT }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: laporan-tes
+          path: ${{ env.ROOT }}/**/build/reports/tests
+          if-no-files-found: ignore
