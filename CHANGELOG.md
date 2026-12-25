@@ -1,0 +1,29 @@
+# Changelog
+
+- Bisect: Auto Cap (UI + MCP `cap`).
+- MCP `inspect_mesh`.
+- Fix: bisect through existing vertices did not split faces.
+- Fix: Boolean results had open edges (T-junctions); now stitched. Added BooleanTest.
+- Boolean guard: empty or leaking results are cancelled. Added boolean_batch (MCP).
+- New modifiers: triangulate, wireframe, screw (curves).
+- Mesh editing: poke, duplicate faces, fill holes, connect vertices, grow/shrink/invert selection (UI except connect, plus MCP).
+- Cutting and generators: slice into two objects, cross section, radial cut, radial array, gear.
+- Precision: exact dimensions, measure, snap to grid/angle, vertex snap, drop to floor.
+- Sculpt: snake_hook brush. New remesh modifier.
+- UV: unwrap along seams (selected edges) or sharp angle; select UV island.
+- Fix: the "Exact size" button did not compile. Selection-based buttons work in vertex and edge mode. Added Connect vertices button.
+- Cap, slice and cross section now handle hollow outlines (tested on a gear). Removed duplicate create_stairs (use generate_staircase).
+- Select similar, edge split, face offset, self-intersection check, Check mesh and New gear buttons.
+- Persistent UV seams (Mark/Clear seam). Failed Boolean modifiers are now reported.
+- Fix: bevel could tear open a mesh after Boolean; it is now refused and the mesh restored. Added housing end-to-end test and MCP docs.
+- New: drill_hole and cut_pocket with chamfered or rounded rims.
+- New: hole_circle and optimize_mesh. Stricter cut guard.
+- Bevel now works on the tested Boolean results (cleans slivers and retries). Optimize mesh merges faces into polygons.
+- New: paint faces, low-poly rock/tree/terrain, linear and circle pattern, mirror copy.
+- New: extrude/inset each face, bridge faces, rounded box, arch, Measure button.
+- MCP: added the tool names from the V2 request (boolean_*, preview, modifier remove/reorder/configure, sculpt brush/smooth, aliases).
+- MCP: knife_cut, create_curve_extrusion, dissolve_geometry, sculpt_mask. Sculpt mask now lives in the engine.
+- New: edge ring, bevel vertex, spin, skin edges, profile cut, snap to edge/face.
+- New: Mark sharp (crease) and units m/cm/mm for exact size and measure.
+- New viewport mode "Faces" (face orientation): blue front, red back.
+- New: Snap to nearest (vertex/edge/face). Added docs/BUILD.md.
